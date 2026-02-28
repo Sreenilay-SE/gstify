@@ -55,6 +55,7 @@ function Dashboard() {
                     <div className="flex-1 bg-slate-50/50">
                         <GraphVizD3
                             data={graphData}
+                            reconciliationDetails={data.details}
                             onNodeClick={(node) => {
                                 if (node.label === 'Invoice') {
                                     const detail = data.details.find((d: any) => d.invoice_id === node.id);

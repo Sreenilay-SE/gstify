@@ -1,5 +1,4 @@
-
-import { AlertCircle, CheckCircle2, AlertTriangle, FileText } from 'lucide-react';
+import { AlertCircle, CheckCircle2, AlertTriangle, FileText, Link as LinkIcon } from 'lucide-react';
 
 function AuditTrail({ detail }: { detail: any }) {
     if (!detail) return null;
@@ -59,6 +58,18 @@ function AuditTrail({ detail }: { detail: any }) {
                 <div className="mt-4 p-3 bg-slate-800 text-white rounded-lg flex justify-between items-center shadow-sm">
                     <span className="text-sm font-medium text-slate-300">Potential ITC Leakage</span>
                     <span className="font-bold">₹{detail.potential_leakage.toLocaleString('en-IN')}</span>
+                </div>
+            )}
+
+            {detail.blockchain_hash && (
+                <div className="mt-4 p-3 bg-indigo-50/50 border border-indigo-100 rounded-lg shadow-sm">
+                    <div className="flex items-center space-x-2 mb-1">
+                        <LinkIcon className="w-4 h-4 text-indigo-500" />
+                        <span className="text-xs font-semibold uppercase text-indigo-700 tracking-wider">Blockchain Immutable Hash</span>
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-600 break-all bg-white p-2 rounded border border-indigo-100">
+                        {detail.blockchain_hash}
+                    </div>
                 </div>
             )}
         </div>

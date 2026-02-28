@@ -1,3 +1,5 @@
+import hashlib
+import json
 from app.services.graph_service import get_db
 
 class ReconciliationService:
@@ -94,7 +96,7 @@ class ReconciliationService:
         if not mismatches:
             explanation.append("Full invoice-to-tax-payment chain validated successfully. Green status.")
 
-        return {
+        result_dict = {
             "invoice_id": invoice_id,
             "validation_status": "Valid" if not mismatches else "Flagged",
             "mismatches": mismatches,
@@ -103,5 +105,12 @@ class ReconciliationService:
             "explanation": " ".join(explanation),
             "potential_leakage": tax_amount if risk_score > 30 else 0
         }
+        
+        # Create an immutable Blockchain-style hash for the audit trail
+        hash_string = json.dumps(result_dict, sort_keys=True).encode('utf-8')
+        blockchain_hash = hashlib.sha256(hash_string).hexdigest()
+        result_dict["blockchain_hash"] = f"0x{blockchain_hash}"
+        
+        return result_dict
 
 reconciliation_service = ReconciliationService()

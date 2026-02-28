@@ -6,10 +6,11 @@ interface GraphVizProps {
         nodes: any[];
         links: any[];
     };
+    reconciliationDetails?: any[];
     onNodeClick: (node: any) => void;
 }
 
-const GraphVizD3: React.FC<GraphVizProps> = ({ data, onNodeClick }) => {
+const GraphVizD3: React.FC<GraphVizProps> = ({ data, reconciliationDetails, onNodeClick }) => {
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -42,14 +43,61 @@ const GraphVizD3: React.FC<GraphVizProps> = ({ data, onNodeClick }) => {
 
         const g = svg.append('g');
 
+        // Create lookup for invoice details
+        const invoiceDetails = new Map();
+        if (reconciliationDetails) {
+            reconciliationDetails.forEach(d => invoiceDetails.set(d.invoice_id, d));
+        }
+
+        const getLinkColor = (d: any) => {
+            const rel = d.relationship;
+            const sourceId = typeof d.source === 'object' ? d.source.id : d.source;
+            const targetId = typeof d.target === 'object' ? d.target.id : d.target;
+
+            let invId = null;
+            if (rel === 'HAS_IRN' || rel === 'REPORTED_IN' || rel === 'CLAIMED_IN' || rel === 'LINKED_TO') {
+                invId = sourceId;
+            } else if (rel === 'ISSUES' || rel === 'RECEIVES') {
+                invId = targetId;
+            }
+
+            if (invId) {
+                const detail = invoiceDetails.get(invId);
+                if (detail && detail.validation_status === 'Flagged') {
+                    const m = detail.mismatches || [];
+                    if (rel === 'HAS_IRN' && m.includes('FAKE_IRN')) return '#EF4444'; // Red
+                    if (rel === 'REPORTED_IN' && (m.includes('MISSING_GSTR1') || m.includes('GSTR1_SHORT_REPORTED'))) return '#EF4444';
+                    if (rel === 'CLAIMED_IN' && m.includes('EXCESS_ITC_CLAIMED')) return '#EF4444';
+                    if (rel === 'LINKED_TO' && m.includes('INVALID_EWAYBILL')) return '#EF4444';
+                }
+
+                // If it's related to an invoice but hasn't failed a specific check above, and we have recon details, color it green
+                if (invoiceDetails.size > 0) {
+                    return '#22C55E'; // Green
+                }
+            }
+
+            // Also color FILED relationship (GSTR3B)
+            if (rel === 'FILED') {
+                return '#22C55E';
+            }
+
+            return '#94A3B8'; // Fallback Gray
+        };
+
+        const getLinkDash = (d: any) => {
+            return getLinkColor(d) === '#EF4444' ? '5,5' : 'none';
+        };
+
         // Links
         const link = g.append('g')
             .attr('stroke-opacity', 0.6)
             .selectAll('line')
             .data(links)
             .join('line')
-            .attr('stroke', () => '#94A3B8')
-            .attr('stroke-width', 2);
+            .attr('stroke', getLinkColor)
+            .attr('stroke-width', (d: any) => getLinkColor(d) === '#EF4444' ? 3 : 2)
+            .attr('stroke-dasharray', getLinkDash);
 
         // Nodes
         const node = g.append('g')
